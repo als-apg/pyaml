@@ -682,7 +682,7 @@ def test_trajectory_defaults_are_alpha_zero_no_discard_unit_gain(tmp_path):
 
 
 def test_trajectory_mapping_with_a_build_key_is_rejected():
-    # The implementer's choice, pinned here: a mapping may hold only the six
+    # The implementer's choice, pinned here: a mapping may hold only
     # OrbitResponseMatrixData fields. On the validated path pydantic rejects the
     # extra key; under validate=False the tool's own check rejects it, naming it.
     fields = dict(_rm_fields(), type="pyaml.tuning_tools.orbit_response_matrix_data")
@@ -696,6 +696,13 @@ def test_trajectory_mapping_may_omit_the_optional_none_field():
     fields = _rm_fields()
     del fields["rf_response"]
     assert Trajectory("no_rf_key", fields, validate=False).layout == _expected_layout()
+
+
+def test_trajectory_mapping_may_carry_the_measurement_record_fields():
+    # variable_deltas and bipolar record how the matrix was measured; the tool
+    # accepts them in a mapping and does not use them.
+    fields = dict(_rm_fields(), variable_deltas=None, bipolar=True)
+    assert Trajectory("measurement_record", fields, validate=False).layout == _expected_layout()
 
 
 def test_trajectory_rejects_an_rm_argument_of_another_type():

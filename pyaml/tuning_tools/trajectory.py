@@ -516,22 +516,26 @@ def _resolve_settings(
 
 _RM_FIELDS = ("matrix", "observable_names", "variable_names", "rf_response", "variable_planes", "observable_planes")
 _RM_REQUIRED = ("matrix", "observable_names")
+# How the matrix was measured. A mapping may carry these; the tool does not use them.
+_RM_RECORD_FIELDS = ("variable_deltas", "bipolar")
 
 
 def _rm_fields(response_matrix: Any, source: str) -> dict[str, Any]:
     """
-    Return the six ``OrbitResponseMatrixData`` fields of an instance or a mapping.
+    Return the six ``OrbitResponseMatrixData`` fields the tool uses, of an instance or a mapping.
 
     A mapping must hold ``matrix`` and ``observable_names``; the other four fields
-    default to None. Any other key, a build key such as ``type`` included, is
-    rejected.
+    default to None. It may also hold ``variable_deltas`` and ``bipolar``, which
+    record how the matrix was measured and are not used. Any other key, a build
+    key such as ``type`` included, is rejected.
     """
     if isinstance(response_matrix, OrbitResponseMatrixData):
         return {field: getattr(response_matrix, field) for field in _RM_FIELDS}
     if isinstance(response_matrix, Mapping):
-        unknown = sorted(str(key) for key in response_matrix if key not in _RM_FIELDS)
+        known = _RM_FIELDS + _RM_RECORD_FIELDS
+        unknown = sorted(str(key) for key in response_matrix if key not in known)
         if unknown:
-            raise PyAMLException(f"{source}: unknown response-matrix keys {unknown}; expected only {list(_RM_FIELDS)}")
+            raise PyAMLException(f"{source}: unknown response-matrix keys {unknown}; expected only {list(known)}")
         missing = [field for field in _RM_REQUIRED if field not in response_matrix]
         if missing:
             raise PyAMLException(f"{source}: missing response-matrix keys {missing}")
@@ -913,7 +917,7 @@ class Trajectory(TuningTool, DynamicValidation):
     name : str
         Name of the tool.
     response_matrix : str, Path, mapping or OrbitResponseMatrixData
-        Path to an :class:`~.OrbitResponseMatrixData` file, a mapping of its six
+        Path to an :class:`~.OrbitResponseMatrixData` file, a mapping of its
         fields, or an instance. Rows are BPM readings, every horizontal one then
         every vertical one, with equal counts; columns are correctors, every
         horizontal one then every vertical one. It carries no RF response.
@@ -1005,8 +1009,8 @@ class Trajectory(TuningTool, DynamicValidation):
     of the wrong type or out of range, a reading or index array whose shape does
     not match :attr:`layout`, +Inf or -Inf anywhere, a non-increasing index array,
     unequal ``bpm_index`` halves) raises ``PyAMLException`` naming the argument. A
-    mapping holding any key other than the six ``OrbitResponseMatrixData``
-    fields, a build key such as ``type`` included, is rejected.
+    mapping holding any key that is not an ``OrbitResponseMatrixData`` field, a
+    build key such as ``type`` included, is rejected.
     """
 
     def __init__(
