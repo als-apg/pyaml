@@ -130,6 +130,7 @@ class Orbit(TuningTool, DynamicValidation):
         self.bpm_array_name = bpm_array_name
         self.hcorr_array_name = hcorr_array_name
         self.vcorr_array_name = vcorr_array_name
+        self._response_matrix = response_matrix
         self._pySC_response_matrix = None
         self.rf_plant_name = rf_plant_name
         self.virtual_target = virtual_target

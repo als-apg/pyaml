@@ -134,8 +134,9 @@ class ValidationMeta(ABCMeta):
                 class_path=generate_class_path(cls),
             )
 
-        # Return the object
-        return super().__call__(**validated.model_dump())
+        # Return the object. The validated values are passed as they are:
+        # model_dump() would turn dataclass arguments into plain dicts.
+        return super().__call__(**dict(validated))
 
 
 class ValidationModelDescriptor:

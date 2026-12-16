@@ -8,6 +8,8 @@ from pyaml.accelerator import Accelerator
 from pyaml.common.constants import Action
 from pyaml.common.exception import PyAMLConfigException
 from pyaml.configuration.factory import Factory
+from pyaml.tuning_tools.orbit import Orbit
+from pyaml.tuning_tools.orbit_response_matrix_data import OrbitResponseMatrixData
 
 
 def test_tuning_orbit_correction():
@@ -290,3 +292,21 @@ def test_tuning_orbit_correction_config():
     with pytest.raises(PyAMLConfigException):
         Factory.build(config_dict, ignore_external=False)
     Factory.clear()
+
+
+def test_tuning_orbit_correction_matrix_instance():
+    parent_folder = Path(__file__).parent
+    matrix_path = parent_folder.joinpath("..", "config", "ideal_orm_disp.json").resolve()
+    matrix = OrbitResponseMatrixData.load(str(matrix_path))
+    Factory.clear()
+
+    orbit = Orbit(
+        name="TEST_ORBIT_CORRECTION",
+        bpm_array_name="BPM",
+        hcorr_array_name="HCorr",
+        vcorr_array_name="VCorr",
+        singular_values=162,
+        response_matrix=matrix,
+    )
+    assert orbit.response_matrix is matrix
+    assert orbit.get_rf_weight() is not None
