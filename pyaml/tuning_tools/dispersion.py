@@ -130,7 +130,7 @@ class Dispersion(MeasurementTool, DynamicValidation):
             element_holder=element_holder,
             bpm_array_name=self.bpm_array_name,
             rf_plant_name=self.rf_plant_name,
-            send_callback=callback,
+            send_callback=self.send_callback,
         )
         interface.set_wait_time = set_waiting_time
         reference_frequency = self.rf_plant.frequency.get()
@@ -168,14 +168,19 @@ class Dispersion(MeasurementTool, DynamicValidation):
             aborted = True
         finally:
             # Restore RF
-            # TODO
+            current_setpoint = interface.get_rf_main_frequency()
+            if current_setpoint != reference_frequency:
+                logger.warning("Restoring RF frequency to its initial setpoint.")
+                interface.set_rf_main_frequency(reference_frequency)
+            else:
+                logger.info("RF frequency is already at its original setpoint.")
             self._callback_data = {"idx": idx}
             self.send_callback(Action.RESTORE, raiseException=False)
         if err is not None:
             raise (err)
 
         if aborted:
-            logger.warning(f"{self.get_name()} : measurement aborted (settings not restored)")
+            logger.warning(f"{self.get_name()} : measurement aborted.")
             return False
 
         dispersion_data = measurement.dispersion_data
